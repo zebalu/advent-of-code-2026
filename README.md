@@ -3,7 +3,7 @@ Advent of Code 2026 solutions in pure Java 27
 
 ## Goals
 
-(Same as [last year](ttps://github.com/zebalu/advent-of-code-2025)...)
+(Same as [last year](https://github.com/zebalu/advent-of-code-2025)...)
 
 * Try to solve them with the "script" feature of Java 27.
 * Each day should run less than 1 sec (for both parts together; excluding JVM start)
