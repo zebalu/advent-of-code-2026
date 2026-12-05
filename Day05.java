@@ -1,33 +1,49 @@
 void main() {
     var input = readInput();
     var buttons = input.stream().map(Button::fromString).toList();
-    IO.println(solve(buttons, true));
-    IO.println(solve(buttons, false));
+    IO.println(part1(buttons));
+    IO.println(part2(buttons));
 }
 
-private static String solve(List<? extends Function<String, String>> originalButtons, boolean stepLimit) {
-    List<? extends Function<String, String>> buttons;
-    if (stepLimit) {
-        buttons = originalButtons;
-    } else {
-        buttons = originalButtons.stream().map(b -> limitedButton(b)).toList();
-    }
-    Set<String> result = new HashSet<>();
-    result.add("0");
+String part1(List<Button> buttons) {
+    return solve(buttons, Integer.MAX_VALUE, 3);
+}
+
+String part2(List<Button> buttons) {
+    return solve(buttons, 10_000, Integer.MAX_VALUE);
+}
+
+private static String solve(List<Button> buttons, int valueLimit, int stepLimit) {
+    Set<Integer> result = new HashSet<>();
+    Set<Integer> newValues = new HashSet<>();
+    result.add(0);
+    newValues.add(0);
     boolean newValueFound = true;
     int rounds = 0;
-    while ((stepLimit && rounds < 3) || (!stepLimit && newValueFound)) {
-        Set<String> next = new HashSet<>();
-        for (String value : result) {
+    int sum = 0;
+    while (rounds < stepLimit && newValueFound) {
+        newValueFound = false;
+        Set<Integer> next = new HashSet<>();
+        for (Integer value : newValues) {
             for (var button : buttons) {
-                next.add(button.apply(value));
+                var val = button.applyAsInt(value);
+                if (val < valueLimit) {
+                    next.add(val);
+                }
             }
         }
-        newValueFound = result.addAll(next);
+        newValues = new HashSet<>();
+        for (var val : next) {
+            boolean changed = result.add(val);
+            if (changed) {
+                newValues.add(val);
+                newValueFound = true;
+                sum += val;
+            }
+        }
         ++rounds;
     }
-    long sum = result.stream().mapToLong(Long::parseLong).sum();
-    return Long.toString(sum);
+    return Integer.toString(sum);
 }
 
 List<String> readInput() {
@@ -39,18 +55,17 @@ List<String> readInput() {
     }
 }
 
-private static sealed abstract class Button implements Function<String, String> permits Num, Times, Replace, Oct, BackSpace, Div {
+private static sealed abstract class Button implements IntUnaryOperator permits Num, Times, Replace, Oct, BackSpace, Div {
 
     @Override
-    public String apply(String value) {
-        int intValue = Integer.parseInt(value);
+    public int applyAsInt(int value) {
         return switch (this) {
-            case Oct _ -> Integer.toString(intValue, 8);
-            case BackSpace _ -> value.length() > 1 ? value.substring(0, value.length() - 1) : "0";
-            case Div div -> "" + (intValue / div.value);
-            case Replace replace -> value.replace(replace.from, replace.to);
-            case Times times -> "" + (intValue * times.value);
-            case Num num -> "" + (intValue * 10 + num.value);
+            case Oct _ -> Integer.parseInt(Integer.toString(value, 8));
+            case BackSpace _ -> value / 10;
+            case Div div -> value / div.value;
+            case Replace replace -> Integer.parseInt(Integer.toString(value).replace(replace.from, replace.to));
+            case Times times -> value * times.value;
+            case Num num -> value * 10 + num.value;
         };
     }
 
@@ -127,15 +142,4 @@ private static final class Div extends Button {
     Div(String repr) {
         this.value = Integer.parseInt(repr.substring(2, repr.length() - 1));
     }
-}
-
-static Function<String, String> limitedButton(Function<String, String> baseButton) {
-    return value -> {
-        String transformed = baseButton.apply(value);
-        if (transformed.length() > 4) {
-            return value;
-        } else {
-            return transformed;
-        }
-    };
 }
