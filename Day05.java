@@ -1,8 +1,11 @@
 void main() {
+    Instant start = Instant.now();
     var input = readInput();
     var buttons = input.stream().map(Button::fromString).toList();
     IO.println(part1(buttons));
     IO.println(part2(buttons));
+    Instant end = Instant.now();
+    IO.println(Duration.between(start, end));
 }
 
 String part1(List<Button> buttons) {
@@ -14,31 +17,28 @@ String part2(List<Button> buttons) {
 }
 
 private static String solve(List<Button> buttons, int valueLimit, int stepLimit) {
-    Set<Integer> result = new HashSet<>();
-    Set<Integer> newValues = new HashSet<>();
-    result.add(0);
-    newValues.add(0);
+    BitSet seen = new BitSet(10000);
+    int[] queue = new int[10000];
+    seen.set(0);
+    queue[0] = 0;
+    int pointer = 0;
+    int end = 1;
     boolean newValueFound = true;
     int rounds = 0;
     int sum = 0;
     while (rounds < stepLimit && newValueFound) {
         newValueFound = false;
-        Set<Integer> next = new HashSet<>();
-        for (Integer value : newValues) {
+        int endOfRound=end;
+        for (; pointer<endOfRound; ++pointer) {
             for (var button : buttons) {
-                var val = button.applyAsInt(value);
-                if (val < valueLimit) {
-                    next.add(val);
+                var val = button.applyAsInt(queue[pointer]);
+                if (val < valueLimit && !seen.get(val)) {
+                    queue[end]=val;
+                    ++end;
+                    seen.set(val);
+                    sum += val;
+                    newValueFound = true;
                 }
-            }
-        }
-        newValues = new HashSet<>();
-        for (var val : next) {
-            boolean changed = result.add(val);
-            if (changed) {
-                newValues.add(val);
-                newValueFound = true;
-                sum += val;
             }
         }
         ++rounds;
