@@ -83,22 +83,17 @@ private static sealed abstract class Button permits Num, Times, Replace, Oct, Ba
     }
 
     static Button fromString(String value) {
-        if (value.equals("[oct]")) {
-            return new Oct();
-        } else if (value.equals("[bksp]")) {
-            return new BackSpace();
-        } else if (value.contains("/")) {
-            return new Div(value);
-        } else if (value.contains("->")) {
-            return new Replace(value);
-        } else if (value.contains("*")) {
-            return new Times(value);
-        } else if (value.matches("\\[\\d+]")) {
-            return new Num(value);
-        } else {
-            throw new IllegalArgumentException("Unknown button: " + value);
-        }
+        return switch (value) {
+          case String s when s.equals("[oct]") -> new Oct();
+          case String s when s.equals("[bksp]") -> new BackSpace();
+          case String s when s.contains("/") -> new Div(value);
+          case String s when s.contains("->") -> new Replace(value);
+          case String s when s.contains("*") -> new Times(value);
+          case String s when s.matches("\\[\\d+]") -> new Num(value);
+          default -> throw new IllegalArgumentException("Unknown button: " + value);
+        };
     }
+
 }
 
 private static final class Num extends Button {
