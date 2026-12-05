@@ -20,11 +20,9 @@ private static String solve(List<Button> buttons, int valueLimit, int stepLimit)
     queue[0] = 0;
     int pointer = 0;
     int end = 1;
-    boolean newValueFound = true;
     int rounds = 0;
     int sum = 0;
-    while (rounds < stepLimit && newValueFound) {
-        newValueFound = false;
+    while (rounds < stepLimit && pointer<end) {
         int endOfRound = end;
         for (; pointer < endOfRound; ++pointer) {
             for (var button : buttons) {
@@ -34,7 +32,6 @@ private static String solve(List<Button> buttons, int valueLimit, int stepLimit)
                     ++end;
                     seen.set(val);
                     sum += val;
-                    newValueFound = true;
                 }
             }
         }
