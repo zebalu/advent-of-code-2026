@@ -1,11 +1,8 @@
 void main() {
-    Instant start = Instant.now();
     var input = readInput();
     var buttons = input.stream().map(Button::fromString).toList();
     IO.println(part1(buttons));
     IO.println(part2(buttons));
-    Instant end = Instant.now();
-    IO.println(Duration.between(start, end));
 }
 
 String part1(List<Button> buttons) {
@@ -28,12 +25,12 @@ private static String solve(List<Button> buttons, int valueLimit, int stepLimit)
     int sum = 0;
     while (rounds < stepLimit && newValueFound) {
         newValueFound = false;
-        int endOfRound=end;
-        for (; pointer<endOfRound; ++pointer) {
+        int endOfRound = end;
+        for (; pointer < endOfRound; ++pointer) {
             for (var button : buttons) {
-                var val = button.applyAsInt(queue[pointer]);
+                var val = button.push(queue[pointer]);
                 if (val < valueLimit && !seen.get(val)) {
-                    queue[end]=val;
+                    queue[end] = val;
                     ++end;
                     seen.set(val);
                     sum += val;
@@ -48,22 +45,20 @@ private static String solve(List<Button> buttons, int valueLimit, int stepLimit)
 
 List<String> readInput() {
     try {
-        //return Arrays.asList("[9] [*9] [/2] [1->9] [oct] [bksp]".split("\\s"));
         return Arrays.asList(Files.readString(Path.of("input05.txt")).split("\\s"));
     } catch (Exception e) {
         throw new RuntimeException(e);
     }
 }
 
-private static sealed abstract class Button implements IntUnaryOperator permits Num, Times, Replace, Oct, BackSpace, Div {
+private static sealed abstract class Button permits Num, Times, Replace, Oct, BackSpace, Div {
 
-    @Override
-    public int applyAsInt(int value) {
+    public int push(int value) {
         return switch (this) {
             case Oct _ -> {
                 int res = 0;
                 int mul = 1;
-                for (int n=value; n > 0; n >>>= 3, mul *= 10) {
+                for (int n = value; n > 0; n >>>= 3, mul *= 10) {
                     res += (n & 7) * mul;
                 }
                 yield res;
@@ -76,7 +71,7 @@ private static sealed abstract class Button implements IntUnaryOperator permits 
                 }
                 int res = 0;
                 int mul = 1;
-                for (int n= value; n > 0; n /= 10, mul *= 10) {
+                for (int n = value; n > 0; n /= 10, mul *= 10) {
                     int d = n % 10;
                     res += (d == replace.from ? replace.to : d) * mul;
                 }
@@ -103,18 +98,6 @@ private static sealed abstract class Button implements IntUnaryOperator permits 
         } else {
             throw new IllegalArgumentException("Unknown button: " + value);
         }
-    }
-
-    @Override
-    public String toString() {
-        return switch (this) {
-            case Oct _ -> "[oct]";
-            case BackSpace _ -> "[bksp]";
-            case Div div -> "[/" + div.value + "]";
-            case Replace replace -> "[" + replace.from + "->" + replace.to + "]";
-            case Times times -> "[*" + times.value + "]";
-            case Num num -> "[" + num.value + "]";
-        };
     }
 }
 
