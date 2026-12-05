@@ -48,9 +48,15 @@ List<String> readInput() {
     }
 }
 
-private static sealed abstract class Button permits Num, Times, Replace, Oct, BackSpace, Div {
+private sealed interface Button {
+    record Num(int value) implements Button {}
+    record Oct() implements Button {}
+    record BackSpace() implements Button {}
+    record Div(int value) implements Button {}
+    record Replace(int from, int to) implements Button {}
+    record Times(int value) implements Button {}
 
-    public int push(int value) {
+    default int push(int value) {
         return switch (this) {
             case Oct _ -> {
                 int res = 0;
@@ -83,56 +89,15 @@ private static sealed abstract class Button permits Num, Times, Replace, Oct, Ba
         return switch (value) {
           case String s when s.equals("[oct]") -> new Oct();
           case String s when s.equals("[bksp]") -> new BackSpace();
-          case String s when s.contains("/") -> new Div(value);
-          case String s when s.contains("->") -> new Replace(value);
-          case String s when s.contains("*") -> new Times(value);
-          case String s when s.matches("\\[\\d+]") -> new Num(value);
+          case String s when s.contains("/") -> new Div(Integer.parseInt(value.substring(2, value.length()-1)));
+          case String s when s.contains("->") -> {
+              String trimmed = value.substring(1, value.length()-1);
+              String[] splitted = trimmed.split("->");
+              yield new Replace(Integer.parseInt(splitted[0]), Integer.parseInt(splitted[1]));
+          }
+          case String s when s.contains("*") -> new Times(Integer.parseInt(value.substring(2, value.length()-1)));
+          case String s when s.matches("\\[\\d+]") -> new Num(Integer.parseInt(value.substring(1, value.length()-1)));
           default -> throw new IllegalArgumentException("Unknown button: " + value);
         };
-    }
-
-}
-
-private static final class Num extends Button {
-    final int value;
-
-    Num(String repr) {
-        this.value = Integer.parseInt(repr.substring(1, repr.length() - 1));
-    }
-}
-
-private static final class Times extends Button {
-    final int value;
-
-    Times(String repr) {
-        this.value = Integer.parseInt(repr.substring(2, repr.length() - 1));
-    }
-}
-
-private static final class Replace extends Button {
-    final int from;
-    final int to;
-
-    Replace(String repr) {
-        String cut = repr.substring(1, repr.length() - 1);
-        String[] split = cut.split("->");
-        this.from = Integer.parseInt(split[0]);
-        this.to = Integer.parseInt(split[1]);
-    }
-}
-
-private static final class Oct extends Button {
-
-}
-
-private static final class BackSpace extends Button {
-
-}
-
-private static final class Div extends Button {
-    int value;
-
-    Div(String repr) {
-        this.value = Integer.parseInt(repr.substring(2, repr.length() - 1));
     }
 }
