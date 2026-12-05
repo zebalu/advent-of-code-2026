@@ -60,10 +60,28 @@ private static sealed abstract class Button implements IntUnaryOperator permits 
     @Override
     public int applyAsInt(int value) {
         return switch (this) {
-            case Oct _ -> Integer.parseInt(Integer.toString(value, 8));
+            case Oct _ -> {
+                int res = 0;
+                int mul = 1;
+                for (int n=value; n > 0; n >>>= 3, mul *= 10) {
+                    res += (n & 7) * mul;
+                }
+                yield res;
+            }
             case BackSpace _ -> value / 10;
             case Div div -> value / div.value;
-            case Replace replace -> Integer.parseInt(Integer.toString(value).replace(replace.from, replace.to));
+            case Replace replace -> {
+                if (value == replace.from) {
+                    yield replace.to;
+                }
+                int res = 0;
+                int mul = 1;
+                for (int n= value; n > 0; n /= 10, mul *= 10) {
+                    int d = n % 10;
+                    res += (d == replace.from ? replace.to : d) * mul;
+                }
+                yield res;
+            }
             case Times times -> value * times.value;
             case Num num -> value * 10 + num.value;
         };
@@ -117,14 +135,14 @@ private static final class Times extends Button {
 }
 
 private static final class Replace extends Button {
-    final String from;
-    final String to;
+    final int from;
+    final int to;
 
     Replace(String repr) {
         String cut = repr.substring(1, repr.length() - 1);
         String[] split = cut.split("->");
-        this.from = split[0];
-        this.to = split[1];
+        this.from = Integer.parseInt(split[0]);
+        this.to = Integer.parseInt(split[1]);
     }
 }
 
