@@ -18,8 +18,8 @@ private Point part2(int[][] matrix) {
             findCoordinatesOf(2, matrix),
             findCoordinatesOf(3, matrix),
             findCoordinatesOf(2026, matrix),
-            matrix.length,
-            matrix[0].length
+            matrix[0].length,
+            matrix.length
     );
 
     return orientPoints(points);
