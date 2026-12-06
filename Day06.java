@@ -31,6 +31,7 @@ void main() {
             nextNeighbour = graph.adjList.get(nextNeighbour).stream().filter(n -> !seen.contains(n) && graph.adjList.get(n).stream().anyMatch(prevLine::contains)).findFirst().orElseThrow();
         }
         matrix.getLast().add(nextNeighbour);
+        seen.add(nextNeighbour);
         ++matrixSumSize;
     } while(matrixSumSize != graph.adjList.size());
     int height = matrix.size();
@@ -43,7 +44,7 @@ void main() {
         valid = isMatrixValid(current);
         flippedValid = isMatrixValid(current.reversed());
         if(!(valid||flippedValid)) {
-            current = rotateLeft(current);
+            current = rotateRight(current);
         }
     } while (!(valid||flippedValid));
     var finalMatrix = valid ? current : current.reversed();
@@ -54,7 +55,7 @@ void main() {
 
 }
 
-List<List<Integer>> rotateLeft(List<List<Integer>> matrix) {
+List<List<Integer>> rotateRight(List<List<Integer>> matrix) {
     List<List<Integer>> rotated = new ArrayList<>();
     for (int x=0; x<matrix.get(0).size(); ++x) {
         rotated.add(new ArrayList<>());
