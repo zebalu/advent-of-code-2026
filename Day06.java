@@ -193,8 +193,8 @@ record TrackedPoints(Point p1, Point p2, Point p3, Point p2026, int width, int h
 
     Optional<Point> getValid2026() {
         Point translation = p1.getTranslationTo(EXPECTED_1);
-        if (p2.translate(translation).equals(EXPECTED_2) &&
-                p3.translate(translation).equals(EXPECTED_3)) {
+        if (p2.getTranslationTo(EXPECTED_2).equals(translation) &&
+                p3.getTranslationTo(EXPECTED_3).equals(translation)) {
             return Optional.of(p2026.translate(translation));
         }
         return Optional.empty();
