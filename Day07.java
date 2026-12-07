@@ -1,163 +1,182 @@
-import javafx.css.Rule;
-
 void main() {
-    var input = readInput();
-    IO.println(input);
-    var descriptions = input.stream().map(Description::fromLine).toList();
-    IO.println(descriptions);
-    Map<String, List<Description>> descriptionMap = descriptions.stream().collect(Collectors.groupingBy(Description::id));
-    Map<String, Point> locationMap = new HashMap<>();
-    for(var desc: descriptions) {
-        if(desc instanceof Description.Exact(String id, long x, long y)) {
-            locationMap.put(id, new Point(x, y));
-        }
-        /*
-        if(desc instanceof Description.Relative relative) {
-            if(!descriptionMap.containsKey(relative.dependency)) {
-                descriptionMap.put(relative.dependency, List.of(new Description.Relative(relative.dependency, -relative.xDif, -relative.yDif, relative.id)));
+    var descriptions = readInput().stream().map(Description::fromLine).toList();
+
+    Map<String, Integer> idToCol = new HashMap<>();
+    for (var desc : descriptions) {
+        idToCol.computeIfAbsent(desc.id(), _ -> idToCol.size());
+        switch (desc) {
+            case Description.Exact _ -> {}
+            case Description.Relative r -> idToCol.computeIfAbsent(r.dependency(), _ -> idToCol.size());
+            case Description.HalfWay h -> {
+                idToCol.computeIfAbsent(h.dependencyA(), _ -> idToCol.size());
+                idToCol.computeIfAbsent(h.dependencyB(), _ -> idToCol.size());
             }
         }
-        */
     }
-    find("SHOVEL", locationMap, descriptionMap);
-    //descriptionMap.entrySet().stream().filter(e->e.getValue().size()==3).forEach(e->IO.println("'"+e+"'"));
-    descriptionMap.keySet().stream().sorted().forEach(k->System.out.println("'"+k+"'"));
-    System.out.println(descriptionMap.get("X"));
-    find("X", locationMap, descriptionMap);
+
+    int rows = descriptions.size();
+    int cols = idToCol.size();
+    Matrix matrix = new Matrix(rows, cols);
+    double[] solX = new double[rows];
+    double[] solY = new double[rows];
+
+    for (int r = 0; r < rows; ++r) {
+        switch (descriptions.get(r)) {
+            case Description.Exact(String id, long x, long y) -> {
+                matrix.elements[r][idToCol.get(id)] = 1.0;
+                solX[r] = x;
+                solY[r] = y;
+            }
+            case Description.Relative(String id, long xDif, long yDif, String dep) -> {
+                matrix.elements[r][idToCol.get(id)] = 1.0;
+                matrix.elements[r][idToCol.get(dep)] = -1.0;
+                solX[r] = xDif;
+                solY[r] = yDif;
+            }
+            case Description.HalfWay(String id, String depA, String depB) -> {
+                matrix.elements[r][idToCol.get(id)] = 2.0;
+                matrix.elements[r][idToCol.get(depA)] = -1.0;
+                matrix.elements[r][idToCol.get(depB)] = -1.0;
+                solX[r] = 0.0;
+                solY[r] = 0.0;
+            }
+        }
+    }
+
+    matrix.gaussJordanEliminate(solX, solY);
+
+    IO.println(matrix.getDeterminedPoint(idToCol.get("SHOVEL"), solX, solY));
+    IO.println(matrix.getDeterminedPoint(idToCol.get("X"), solX, solY));
 }
 
 List<String> readInput() {
     try {
-        return Files.readAllLines(Paths.get("input07.txt"));
+        return Files.readAllLines(Path.of("input07.txt"));
     } catch (IOException e) {
-       throw new RuntimeException(e);
+        throw new RuntimeException(e);
     }
 }
 
-void find(String target, Map<String, Point> locationMap, Map<String, List<Description>> descriptionMap) {
-    if(locationMap.containsKey(target)) {
-        IO.println(locationMap.get(target));
-    } else {
-        Set<String> lookingFor = new HashSet<>();
-        lookingFor.add(target);
-        Deque<String> stack = new ArrayDeque<>();
-        stack.push(target);
-        int steps = 0;
-        while (!stack.isEmpty()) {
-            ++steps;
-            if (stack.getLast().equals("X")) {
-                System.out.println(steps + "\t(" + stack.size() + ")\tstack: \t" + stack);
+// Copy from last year: https://github.com/zebalu/advent-of-code-2025/blob/master/Day10.java
+static class Matrix {
+    static final double EPS = 1e-7;
+    final double[][] elements;
 
-            if (steps > 12) {
-                System.exit(1);
+    Matrix(int rows, int columns) {
+        elements = new double[rows][columns];
+    }
+
+    void switchRows(int row1, int row2) {
+        double[] temp = elements[row1];
+        elements[row1] = elements[row2];
+        elements[row2] = temp;
+    }
+
+    int rowIndexWithBestPivotInColAfter(int startRow, int checkColumn) {
+        int bestRow = -1;
+        double maxAbs = EPS;
+        for (int i = startRow; i < elements.length; ++i) {
+            double abs = Math.abs(elements[i][checkColumn]);
+            if (abs > maxAbs) {
+                maxAbs = abs;
+                bestRow = i;
             }
+        }
+        return bestRow;
+    }
+
+    void gaussJordanEliminate(double[]... solutions) {
+        eliminate(true, solutions);
+    }
+
+    void eliminate(boolean bothWays, double[]... solutions) {
+        for (double[] solution : solutions) {
+            if (elements.length != solution.length) {
+                throw new IllegalArgumentException("Matrix and solution array must have the same number of rows");
             }
-            String id = stack.pop();
-            if(id.equals("Q")) {
-                System.out.println("pina");
-            }
-            List<Description> descs = descriptionMap.get(id);
-            if(descs == null || descs.isEmpty()) {
-                var defs = descriptionMap.values().stream().flatMap(List::stream).filter(d->d instanceof Description.Relative relative && relative.dependency.equals(id)&&!lookingFor.contains(relative.id)).toList();
-                System.out.println("defs: "+defs);
-                if(defs.size()==1) {
-                    Description.Relative rel = (Description.Relative) defs.getFirst();
-                    descriptionMap.put(id, List.of(new Description.Relative(id, -rel.xDif(), -rel.yDif(), rel.id())));
-                    stack.push(id);
-                    lookingFor.add(id);
-                    var prevList = descriptionMap.get(rel.id);
-                    if(prevList!=null) {
-                        var nextList = prevList.stream().filter(d->!(d instanceof Description.Relative r) || !r.dependency.equals(id)).toList();
-                        if(!nextList.isEmpty()) {
-                            descriptionMap.put(rel.id, nextList);
-                        }
+        }
+        int col = 0;
+        for (int row = 0; row < elements.length && col < elements[0].length; ++row) {
+            int indexOfPivot;
+            do {
+                indexOfPivot = rowIndexWithBestPivotInColAfter(row, col);
+                if (indexOfPivot < 0) {
+                    ++col;
+                }
+            } while (indexOfPivot < 0 && col < elements[0].length);
+
+            if (indexOfPivot != -1) {
+                if (indexOfPivot != row) {
+                    switchRows(row, indexOfPivot);
+                    for (double[] solution : solutions) {
+                        double temp = solution[row];
+                        solution[row] = solution[indexOfPivot];
+                        solution[indexOfPivot] = temp;
                     }
-                    continue;
-                } else {
-                    throw new IllegalStateException("Not correct number of descriptions for "+id+"\t"+defs);
-                }/*
-                System.out.println("stack: \t"+stack);
-                System.out.println("id: "+id);
-                System.out.println("X: "+descriptionMap.get("X")+"\t"+descriptionMap.get(id));
-                throw new IllegalStateException("No description for "+id);
-                */
-            }
-            Description desc;
-            if(descs.size()!=1) {
-                System.out.println(descs);
-                throw new IllegalStateException("Multiple descriptions for "+id);
-            } else {
-                desc = descs.getFirst();
-            }
-            if(!locationMap.containsKey(id)) {
-                switch(desc) {
-                    case Description.Exact e -> {
-                        locationMap.put(e.id(), new Point(e.x(), e.y()));
-                        lookingFor.remove(id);
+                }
+                double divider = elements[row][col];
+                if (Math.abs(divider) > EPS) {
+                    for (int i = col; i < elements[row].length; ++i) {
+                        elements[row][i] /= divider;
                     }
-                    case Description.Relative r -> {
-                        String dep = r.dependency();
-                        if(locationMap.containsKey(dep)) {
-                            Point depLoc = locationMap.get(dep);
-                            locationMap.put(r.id(), new Point(depLoc.x() + r.xDif(), depLoc.y() + r.yDif()));
-                            lookingFor.remove(id);
-                        } else {
-                            stack.push(id);
-                            stack.push(dep);
-                            lookingFor.add(id);
-                            lookingFor.add(dep);
-                        }
+                    for (double[] solution : solutions) {
+                        solution[row] /= divider;
                     }
-                    case Description.HalfWay h -> {
-                        String dep1 = h.dependencyA();
-                        String dep2 = h.dependencyB();
-                        if(locationMap.containsKey(dep1) && locationMap.containsKey(dep2)) {
-                            Point depLoc1 = locationMap.get(dep1);
-                            Point depLoc2 = locationMap.get(dep2);
-                            locationMap.put(h.id(), new Point((depLoc1.x() + depLoc2.x()) / 2, (depLoc1.y() + depLoc2.y()) / 2));
-                            lookingFor.remove(id);
-                        } else {
-                            stack.push(id);
-                            lookingFor.add(id);
-                            if(!locationMap.containsKey(dep1)) {
-                                stack.push(dep1);
-                                lookingFor.add(dep1);
-                            }
-                            if(!locationMap.containsKey(dep2)) {
-                                stack.push(dep2);
-                                lookingFor.add(dep2);
+                    for (int nextRow = bothWays ? 0 : row + 1; nextRow < elements.length; ++nextRow) {
+                        if (nextRow != row) {
+                            double multiplier = elements[nextRow][col];
+                            if (Math.abs(multiplier) > EPS) {
+                                for (int i = col; i < elements[row].length; ++i) {
+                                    elements[nextRow][i] -= elements[row][i] * multiplier;
+                                }
+                                for (double[] solution : solutions) {
+                                    solution[nextRow] -= solution[row] * multiplier;
+                                }
                             }
                         }
                     }
                 }
-            } else {
-                lookingFor.remove(id);
+                ++col;
             }
         }
-        IO.println(locationMap.get(target));
+    }
+
+    Point getDeterminedPoint(int targetCol, double[] solX, double[] solY) {
+        for (int row = 0; row < elements.length; ++row) {
+            if (Math.abs(elements[row][targetCol]) > EPS) {
+                for (int col = 0; col < elements[row].length; ++col) {
+                    if (col != targetCol && Math.abs(elements[row][col]) > EPS) {
+                        throw new IllegalStateException("Variable at column " + targetCol + " depends on free variable at column " + col);
+                    }
+                }
+                double divider = elements[row][targetCol];
+                return new Point((long)(solX[row] / divider), (long)(solY[row] / divider));
+            }
+        }
+        throw new IllegalStateException("Variable at column " + targetCol + " is completely free");
     }
 }
 
 private sealed interface Description {
-    record Exact(String id, long x, long y) implements Description { }
-    record Relative(String id, long xDif, long yDif, String dependency) implements Description { }
-    record HalfWay(String id, String dependencyA, String dependencyB) implements Description { }
+    record Exact(String id, long x, long y) implements Description {}
+    record Relative(String id, long xDif, long yDif, String dependency) implements Description {}
+    record HalfWay(String id, String dependencyA, String dependencyB) implements Description {}
 
     String id();
 
     static Description fromLine(String line) {
         var split = line.split("\\s");
         String id = split[0];
-        if(line.contains("at")) {
+        if (line.contains("at")) {
             var coords = split[3].split(",");
             return new Exact(id, Long.parseLong(coords[0]), Long.parseLong(coords[1]));
-        } else if(line.contains("between")) {
+        } else if (line.contains("between")) {
             return new HalfWay(id, split[3], split[5]);
-        } else if(line.contains("from")) {
+        } else if (line.contains("from")) {
             var coords = split[2].split(",");
             return new Relative(id, Long.parseLong(coords[0]), Long.parseLong(coords[1]), split[4]);
         } else {
-            throw new RuntimeException("Unknown description type: "+line);
+            throw new RuntimeException("Unknown description type: " + line);
         }
     }
 }
@@ -165,6 +184,6 @@ private sealed interface Description {
 record Point(long x, long y) {
     @Override
     public String toString() {
-        return x+","+y;
+        return x + "," + y;
     }
 }
