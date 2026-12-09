@@ -1,17 +1,9 @@
 void main() {
-    var input = readInput(); //List.of("...","...", "|.|", "JLJ");//readInput(); //readExample();//readInput();
+    var input = readInput();
     char[][] grid = input.stream().map(String::toCharArray).toArray(char[][]::new);
-    boolean changed = false;
     fillGrid(grid);
-    //4982680687 too LOW
-    //5081411627 too LOW
     IO.println(printTime(grid));
-    //guessFillGrid();
     guessFillGrid(grid);
-    if(isFullGrid(grid)) {
-        System.out.println("Found solution?");
-    }
-    //8779451632 too high
     IO.println(printTime(grid));
 }
 
@@ -303,7 +295,6 @@ long printTime(char[][] grid) {
     long sumMicroseconds = 0L;
     for(int y=0; y<grid.length; ++y) {
         for(int x=0; x<grid[y].length; ++x) {
-            IO.print(grid[y][x]);
             char avlue = grid[y][x];
             if(avlue!='.' && avlue!='#') {
                 int  mul = switch (avlue) {
@@ -318,28 +309,8 @@ long printTime(char[][] grid) {
                 sumMicroseconds += mul * (1+y+1000L*x);
             }
         }
-        IO.println(/*"\t\t"+expected.get(y)*/);
     }
     return sumMicroseconds;
 }
 
 record Coord(int x, int y) {}
-
-List<String> readExample() {
-    return """
-            ...#..
-            ......
-            F...F.
-            L..7..
-            ......
-            ...#..""".lines().toList();
-}
-List<String> readExpected() {
-    return """
-            F-7#F7
-            L.....
-            F..JF.
-            L..7..
-            F.....
-            L-J#LJ""".lines().toList();
-}
