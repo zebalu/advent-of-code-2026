@@ -18,10 +18,10 @@ private static long part1(List<Instruction> instructions) {
 }
 
 private static long part2(List<Instruction> instructions) {
-    SequencedSet<Range> values = new TreeSet<>(Comparator.comparingLong(Range::from));
+    SequencedSet<Range> values = new TreeSet<>();
     values.add(new Range(2026L, 2026L));
     for (Instruction instruction : instructions.reversed()) {
-        SequencedSet<Range> newValues = new TreeSet<>(Comparator.comparingLong(Range::from));
+        SequencedSet<Range> newValues = new TreeSet<>();
         for (var val : values) {
             newValues.addAll(instruction.reverse(val));
         }
@@ -29,9 +29,9 @@ private static long part2(List<Instruction> instructions) {
         values.add(newValues.getFirst());
         newValues.stream().skip(1).forEach(rng -> {
             Range last = values.getLast();
-            if ((rng.from < last.to && last.to < rng.to) || last.to == rng.from - 1 || last.to == rng.from) {
+            if (rng.from <= last.to + 1) {
                 values.removeLast();
-                values.add(new Range(last.from, rng.to));
+                values.add(new Range(last.from, Math.max(last.to, rng.to)));
             } else {
                 values.add(rng);
             }
@@ -96,9 +96,9 @@ sealed interface Instruction {
         }
     }
 
-    Pattern pattern = Pattern.compile("[+|-]?\\d+");
+    Pattern PATTERN = Pattern.compile("[+-]?\\d+");
     static Instruction parse(String line) {
-        Matcher matcher = pattern.matcher(line);
+        Matcher matcher = PATTERN.matcher(line);
         boolean conditional = line.contains("if");
         boolean plus = line.startsWith("acc = acc +");
         if (conditional) {
@@ -132,9 +132,15 @@ sealed interface Instruction {
     }
 }
 
-record Range(long from, long to) {
+record Range(long from, long to) implements Comparable<Range> {
+    private static final Comparator<Range> COMPARATOR = Comparator.comparingLong(Range::from).thenComparingLong(Range::to);
     long size() {
         return to - from + 1;
+    }
+
+    @Override
+    public int compareTo(Range other) {
+        return COMPARATOR.compare(this, other);
     }
 }
 
